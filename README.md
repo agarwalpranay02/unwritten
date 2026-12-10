@@ -48,7 +48,7 @@ The studio ships with simulated experts whose hidden rules are written down, so 
 
 Choosing cards by disagreement helps most where a decision has more situations than anyone could ask about (Daniel: +10 points at 30 cards). On Marco's kitchen, with only 120 situations, random cards cover the space and do as well. An earlier version that spent its first ten cards changing one detail at a time lost to random everywhere; the benchmark is why the method changed. Reproduce the table with `npx vitest run -c vitest.tune.mts scripts/results.test.ts`, or run any curve live in the studio's Lab.
 
-**Two experts, one decision.** Asha and her nephew Ravi, who takes over her shop, would make the same call in only 62% of situations (30 cards each). Unwritten finds where: she sends slow stock back to the supplier, he discounts it. On Asha's twelve-card successor test he scores 5 of 12 (Cohen's kappa 0.29) and gets coaching on the four rules he missed.
+**Two experts, one decision.** Asha and her nephew Ravi, who takes over her shop, would make the same call in only 44% of situations (the demo packs: 24 of her cards, 30 of his). Unwritten finds where: she sends slow stock back to the supplier, he discounts it. On Asha's twelve-card successor test he scores 8 of 12 (Cohen's kappa 0.52) and gets coaching on the three rules he missed.
 
 ## Features
 

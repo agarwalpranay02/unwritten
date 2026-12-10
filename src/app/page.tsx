@@ -13,6 +13,8 @@ import { fullGrid } from '@/engine/scenario';
 import { predict } from '@/engine/model';
 import { buildQuiz, scoreSuccessor } from '@/engine/successor';
 import { templateById } from '@/engine/templates';
+import type { Answer } from '@/engine/types';
+import DEMO from '@/data/demo-packs.json';
 
 const REPO = 'https://github.com/agarwalpranay02/unwritten';
 // Same values as the studio's action colours (validated for colour-blind separation on paper).
@@ -30,8 +32,9 @@ function build() {
   const tone = (a: string) => t.schema.actions.find((x) => x.key === a)?.tone ?? 0;
   // The Asha and Ravi story, computed from the same engine the studio runs.
   const ravi = templateById('shop-slow-stock-ravi')!;
-  const ashaA = simulate(t.schema, t.truth, 'active', 30, 4);
-  const raviA = simulate(t.schema, ravi.truth, 'active', 30, 6);
+  // The same demo packs the studio opens on, so the numbers here match what a visitor sees there.
+  const ashaA = (DEMO as { answers: Answer[] }[])[0].answers;
+  const raviA = (DEMO as { answers: Answer[] }[])[1].answers;
   const mA = fitModel(t.schema, ashaA);
   const mR = fitModel(t.schema, raviA);
   const grid = fullGrid(t.schema)!;
@@ -39,12 +42,13 @@ function build() {
   const agree = grid.filter((g) => predict(mA, g).action === predict(mR, g).action).length / grid.length;
   const quiz = buildQuiz(t.schema, ashaA, 12, 5);
   const test = scoreSuccessor(t.schema, quiz, quiz.map((q) => ravi.truth(q.scenario)));
-  const story = { rules: extractRules(t.schema, mA.explainer, ashaA).length, trueToAsha, agree, test };
+  const story = { rules: extractRules(t.schema, mA.explainer, ashaA).length, trueToAsha, agree, test, nA: ashaA.length, nR: raviA.length };
   return { t, all, rules, map, tone, answers, story };
 }
 
 export default function Home() {
   const { t, all, rules, map, tone, answers, story } = build();
+  const pack0Name = t.mentorName;
   const avg = (k: 'active' | 'random') => all.reduce((s, x) => s + x.r[k][1].mean, 0) / all.length;
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const top = rules[0];
@@ -142,7 +146,7 @@ export default function Home() {
             </div>
           </div>
           <div className="pill" style={{ bottom: '2.5rem', right: '6%', transform: 'rotate(-1.5deg)', boxShadow: 'var(--sh)' }}>
-            <i aria-hidden style={{ background: 'var(--success)' }} /> Unwritten guessed right 8 of the last 10
+            <i aria-hidden style={{ background: 'var(--success)' }} /> {story.rules} rules found in {story.nA} of {pack0Name}’s cards
           </div>
         </div>
         </div>
@@ -272,15 +276,15 @@ export default function Home() {
         <div className="story">
           <div>
             <span className="num">{story.rules} rules</span>
-            <h3>from 30 of Asha’s cards</h3>
+            <h3>from {story.nA} of Asha’s cards</h3>
             <p>
-              About five minutes of tapping. The rulebook matches her hidden rules on <b>{pct(story.trueToAsha)}</b> of all 864 situations her shop can face.
+              A few minutes of tapping. The rulebook matches her hidden rules on <b>{pct(story.trueToAsha)}</b> of all 864 situations her shop can face.
             </p>
           </div>
           <div style={{ background: 'var(--p4)' }}>
             <span className="num">{pct(story.agree)}</span>
             <h3>is how often Ravi would decide the same</h3>
-            <p>He learned at the counter. Unwritten shows exactly where they split: she sends slow stock back to the supplier, he discounts it.</p>
+            <p>He learned at the counter. After {story.nR} of his cards, Unwritten shows exactly where they split: she sends slow stock back to the supplier, he discounts it.</p>
           </div>
           <div>
             <span className="num">{story.test.agree} of {story.test.n}</span>
