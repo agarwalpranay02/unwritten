@@ -36,3 +36,11 @@ aws amplifygen3 db lint --env preview
 ```
 
 ![CloudShell output of aws amplifygen3 deploy: migrations applied, built, deployed, backend ready, site answers 200](cloudshell-deploy.png)
+
+The database security lint the skill recommends, run against the deployed preview backend, reports no findings (`(0 rows)`):
+
+```bash
+aws amplifygen3 db lint --env preview --psql /usr/bin/psql
+```
+
+![CloudShell output of aws amplifygen3 db lint: 0 rows](cloudshell-db-lint.png)
