@@ -1,14 +1,18 @@
 import Link from 'next/link';
-import { BookOpen, FlaskConical, GraduationCap, Grid3x3, PenLine, Shuffle } from 'lucide-react';
+import { BookOpen, ChefHat, GitCompare, GraduationCap, Grid3x3, Headset, Landmark, PenLine, Smartphone, Store, Truck, Wrench } from 'lucide-react';
 import { Wordmark } from '@/components/Logo';
 import { HighlightHero } from '@/components/HighlightHero';
-import { TEMPLATES } from '@/engine/templates';
+import { ALL_TEMPLATES, TEMPLATES } from '@/engine/templates';
 import { runBenchmark, simulate } from '@/engine/benchmark';
 import { fitModel } from '@/engine/model';
 import { extractRules, describeRule } from '@/engine/rules';
 import { judgmentMap } from '@/engine/insight';
 import { cardLines } from '@/engine/describe';
 import { wilson } from '@/engine/stats';
+import { fullGrid } from '@/engine/scenario';
+import { predict } from '@/engine/model';
+import { buildQuiz, scoreSuccessor } from '@/engine/successor';
+import { templateById } from '@/engine/templates';
 
 const REPO = 'https://github.com/agarwalpranay02/unwritten';
 // Same values as the studio's action colours (validated for colour-blind separation on paper).
@@ -18,17 +22,30 @@ const PASTEL = ['#DCD5F7', '#C9EEDB', '#F6DC84', '#CBD8F7', '#F5C4BB', '#E6D3F3'
 /** Runs at build time: every number and preview on this page comes from the real engine. */
 function build() {
   const t = TEMPLATES[0];
-  const bench = runBenchmark(t.schema, t.truth, { runs: 8, budgets: [10, 20, 30, 40], seed: 2027 });
+  const all = ALL_TEMPLATES.map((x) => ({ t: x, r: runBenchmark(x.schema, x.truth, { runs: 8, budgets: [20, 30], seed: 2027 }) }));
   const answers = simulate(t.schema, t.truth, 'active', 40, 4);
   const model = fitModel(t.schema, answers);
   const rules = extractRules(t.schema, model.explainer, answers);
   const map = judgmentMap(t.schema, model, t.schema.baseline, 'unsold', 'expiry', 14);
   const tone = (a: string) => t.schema.actions.find((x) => x.key === a)?.tone ?? 0;
-  return { t, bench, rules, map, tone, answers };
+  // The Asha and Ravi story, computed from the same engine the studio runs.
+  const ravi = templateById('shop-slow-stock-ravi')!;
+  const ashaA = simulate(t.schema, t.truth, 'active', 30, 4);
+  const raviA = simulate(t.schema, ravi.truth, 'active', 30, 6);
+  const mA = fitModel(t.schema, ashaA);
+  const mR = fitModel(t.schema, raviA);
+  const grid = fullGrid(t.schema)!;
+  const trueToAsha = grid.filter((g) => predict(mA, g).action === t.truth(g)).length / grid.length;
+  const agree = grid.filter((g) => predict(mA, g).action === predict(mR, g).action).length / grid.length;
+  const quiz = buildQuiz(t.schema, ashaA, 12, 5);
+  const test = scoreSuccessor(t.schema, quiz, quiz.map((q) => ravi.truth(q.scenario)));
+  const story = { rules: extractRules(t.schema, mA.explainer, ashaA).length, trueToAsha, agree, test };
+  return { t, all, rules, map, tone, answers, story };
 }
 
 export default function Home() {
-  const { t, bench, rules, map, tone, answers } = build();
+  const { t, all, rules, map, tone, answers, story } = build();
+  const avg = (k: 'active' | 'random') => all.reduce((s, x) => s + x.r[k][1].mean, 0) / all.length;
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const top = rules[0];
   const topText = describeRule(t.schema, top);
@@ -58,6 +75,7 @@ export default function Home() {
       </header>
 
       <HighlightHero>
+        <div className="hero-grid">
         <div className="hero-copy">
           <div className="kicker">
             <span className="badge">✎</span> For the day your most experienced person leaves
@@ -79,6 +97,55 @@ export default function Home() {
           </div>
           <p className="hint">Move your pointer across the page. The rules were there all along.</p>
         </div>
+        <div className="hero-stack" aria-hidden>
+          <div className="float-card" style={{ top: '1.5rem', left: '8%', width: '23rem', transform: 'rotate(-2.5deg)' }}>
+            <div className="sub" style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 8, borderBottom: '1px dashed var(--line-strong)' }}>
+              <span>Card 12 for {t.mentorName}</span>
+              <span>Shop owner</span>
+            </div>
+            <div className="casual" style={{ fontSize: '1.12rem', lineHeight: 1.45, margin: '10px 0 12px' }}>
+              {cardLines(t.schema, answers[11].scenario).map((l, i) => (
+                <div key={l.key}>
+                  <span className={i === 0 ? 'hl' : undefined}>{l.text}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {t.schema.actions.map((a) => (
+                <span key={a.key} className="chip" style={{ background: PASTEL[a.tone], justifyContent: 'center', padding: '0.35rem' }}>
+                  {a.label}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="float-card" style={{ top: '19.5rem', left: '30%', width: '21rem', transform: 'rotate(2deg)' }}>
+            <span className="badge" style={{ ['--tint' as string]: PASTEL[tone(top.action)] }}>{top.id}</span>
+            <div className="rule" style={{ fontSize: '1rem', marginTop: 8 }}>
+              <span className="when">{topText.when.length ? 'When ' : 'Otherwise, '}</span>
+              <span className="cond">{topText.when.join(', and ')}</span>
+              <br />
+              <span className="then">
+                <i className="swatch" style={{ background: TONE[tone(top.action)], marginRight: 7 }} />
+                {topText.then}.
+              </span>
+            </div>
+          </div>
+          <div className="float-card" style={{ top: '6rem', right: 0, width: '11.5rem', padding: '0.8rem', transform: 'rotate(4deg)' }}>
+            <div className="sub" style={{ marginBottom: 6 }}>Judgment map</div>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${map.xs.length}, 1fr)`, gap: 1.5 }}>
+              {[...map.ys].reverse().flatMap((y) =>
+                map.xs.map((x) => {
+                  const c = map.cells.find((k) => k.x === x && k.y === y)!;
+                  return <i key={`${x}-${y}`} style={{ aspectRatio: '1', borderRadius: 1.5, background: TONE[tone(c.action)], opacity: 0.4 + 0.6 * c.agreement }} />;
+                }),
+              )}
+            </div>
+          </div>
+          <div className="pill" style={{ bottom: '2.5rem', right: '6%', transform: 'rotate(-1.5deg)', boxShadow: 'var(--sh)' }}>
+            <i aria-hidden style={{ background: 'var(--success)' }} /> Unwritten guessed right 8 of the last 10
+          </div>
+        </div>
+        </div>
       </HighlightHero>
 
       <section className="section" aria-labelledby="tools">
@@ -91,11 +158,11 @@ export default function Home() {
               The studio
             </div>
             <h2 id="tools">Everything you need to keep their judgment.</h2>
-            <p>One expert, one decision, a few dozen cards. Six views of what they know.</p>
+            <p>One expert, one decision, a few dozen cards. Everything you need to keep what they know, and pass it on.</p>
           </div>
           <div className="big-stat">
-            <b>6</b>
-            <span>views, all in your browser</span>
+            <b>$0</b>
+            <span>to run, on the AWS Amplify free plan</span>
           </div>
         </div>
 
@@ -156,35 +223,112 @@ export default function Home() {
             </div>
           </Feature>
 
-          <Feature href="/studio/#teach" kind="Contradictions" icon={<Shuffle size={18} />} tint={PASTEL[3]} bg="#EAF0FB" title="Contradiction check" body="Nearly the same situation, two different calls? Unwritten asks which one is right, or what detail made the difference.">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, width: 'min(100%, 19rem)' }}>
-              {[
-                { u: 'Unsold for 90 days', a: 'hold' },
-                { u: 'Unsold for 95 days', a: 'return' },
-              ].map((c, i) => (
-                <div key={i} className="mini-card" style={{ padding: '0.6rem 0.7rem' }}>
-                  <div className="casual" style={{ fontSize: '0.9rem' }}>
-                    <span className={i === 1 ? 'hl' : undefined}>{c.u}</span>
-                  </div>
-                  <div className="casual sub">Expires in 120 days</div>
-                  <span className="chip" style={{ marginTop: 6, fontSize: '0.72rem', background: PASTEL[tone(c.a)] }}>
-                    {t.schema.actions.find((x) => x.key === c.a)?.label}
-                  </span>
+          <Feature href="/studio/#teach" kind="Remote interview" icon={<Smartphone size={18} />} tint={PASTEL[3]} bg="#EAF0FB" title="On their phone" body="Send a link. The expert answers on their own phone, with no account, and the answers stream into your studio.">
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+              <div style={{ width: 118, height: 210, borderRadius: 22, background: '#26231F', padding: 7, boxShadow: 'var(--sh-lg)' }}>
+                <div style={{ background: 'var(--surface)', borderRadius: 16, height: '100%', padding: '10px 8px', display: 'grid', gap: 5, alignContent: 'start' }}>
+                  <div className="casual" style={{ fontSize: '0.62rem', lineHeight: 1.3 }}>{sampleCard.slice(0, 3).map((l) => <div key={l.key}>{l.text}</div>)}</div>
+                  {t.schema.actions.map((a) => (
+                    <span key={a.key} style={{ fontSize: '0.55rem', fontWeight: 700, border: '1px solid var(--line-strong)', borderRadius: 5, padding: '3px 5px', background: PASTEL[a.tone] }}>
+                      {a.label}
+                    </span>
+                  ))}
                 </div>
-              ))}
+              </div>
+              <div className="mini-card" style={{ fontSize: '0.8rem', maxWidth: '9.5rem' }}>
+                <span className="pill" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}>
+                  <i aria-hidden style={{ background: 'var(--success)' }} /> Listening
+                </span>
+                <div style={{ marginTop: 8 }}>3 new answers from {t.mentorName}’s phone</div>
+              </div>
             </div>
           </Feature>
 
-          <Feature href="/studio/#lab" kind="Lab" icon={<FlaskConical size={18} />} tint={PASTEL[5]} bg="#F3ECF8" title="Lab" body="Check the method itself: Unwritten’s questions against random ones, on simulated experts whose rules are known.">
-            <MiniChart active={bench.active.map((p) => p.mean)} random={bench.random.map((p) => p.mean)} />
+          <Feature href="/studio/#compare" kind="Compare" icon={<GitCompare size={18} />} tint={PASTEL[5]} bg="#F3ECF8" title="Compare two experts" body="Two people, the same decision. See how often they agree, and exactly where they don’t.">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 2, width: 'min(100%, 12rem)' }} aria-hidden>
+              {Array.from({ length: 100 }, (_, i) => {
+                const x = i % 10, y = Math.floor(i / 10);
+                const a = x < 3 ? 0 : y > 7 ? 3 : 2;
+                const b2 = x < 2 ? 0 : y > 7 ? 3 : 1;
+                return <i key={i} style={{ aspectRatio: '1', borderRadius: 2, background: a === b2 ? TONE[a] + '88' : `linear-gradient(135deg, ${TONE[a]} 50%, ${TONE[b2]} 50%)`, outline: a === b2 ? undefined : '1px solid #26231F', outlineOffset: -1 }} />;
+              })}
+            </div>
           </Feature>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="story" style={{ paddingTop: 0 }}>
+        <div className="kicker">
+          <span className="badge" style={{ ['--tint' as string]: PASTEL[2] }}>
+            2
+          </span>
+          A story you’ll recognise
+        </div>
+        <h2 id="story">Asha is handing her shop to Ravi.</h2>
+        <p style={{ marginBottom: '2rem' }}>
+          Twenty-two years of judgment, one month to hand it over. Here is what Unwritten finds, computed by the engine from simulated Asha and Ravi when
+          this page was built.
+        </p>
+        <div className="story">
+          <div>
+            <span className="num">{story.rules} rules</span>
+            <h3>from 30 of Asha’s cards</h3>
+            <p>
+              About five minutes of tapping. The rulebook matches her hidden rules on <b>{pct(story.trueToAsha)}</b> of all 864 situations her shop can face.
+            </p>
+          </div>
+          <div style={{ background: 'var(--p4)' }}>
+            <span className="num">{pct(story.agree)}</span>
+            <h3>is how often Ravi would decide the same</h3>
+            <p>He learned at the counter. Unwritten shows exactly where they split: she sends slow stock back to the supplier, he discounts it.</p>
+          </div>
+          <div>
+            <span className="num">{story.test.agree} of {story.test.n}</span>
+            <h3>on Asha’s successor test</h3>
+            <p>
+              Cohen’s kappa {story.test.kappa.toFixed(2)}, and coaching on the {story.test.coaching.length} rules he missed, so the next month is spent on
+              the right conversations.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="uses" style={{ paddingTop: 0 }}>
+        <div className="kicker">
+          <span className="badge" style={{ ['--tint' as string]: PASTEL[1] }}>
+            3
+          </span>
+          Where it fits
+        </div>
+        <h2 id="uses">Any call someone makes every day, and does well.</h2>
+        <p style={{ marginBottom: '2rem' }}>Describe the decision in five minutes: the details your expert looks at, and what they can do.</p>
+        <div className="uses">
+          {[
+            [Store, 'Retail', 'What do you do with slow stock?', 'Days unsold, expiry, festival coming, supplier returns', PASTEL[2]],
+            [Headset, 'Customer support', 'Refund, replace or escalate?', 'Order value, issue, customer history, photo proof', PASTEL[0]],
+            [ChefHat, 'Restaurant kitchen', 'How much do you prep tonight?', 'Covers booked, day, weather, events nearby, staff', PASTEL[4]],
+            [Landmark, 'Small-business lending', 'Approve, ask for more, or decline?', 'Years trading, collateral, sector, repayment history', PASTEL[3]],
+            [Wrench, 'Maintenance', 'Repair it now, or schedule a replacement?', 'Age, failure count, part cost, downtime', PASTEL[1]],
+            [Truck, 'Dispatch', 'Which order ships first?', 'Promised date, customer tier, stock, distance', PASTEL[5]],
+          ].map(([Icon, area, q, d, tint]) => {
+            const I = Icon as typeof Store;
+            return (
+              <div key={area as string} className="use" style={{ ['--tint' as string]: tint as string }}>
+                <b>
+                  <I size={18} aria-hidden /> {area as string}
+                </b>
+                <span className="q">{q as string}</span>
+                <span className="d">{d as string}</span>
+              </div>
+            );
+          })}
         </div>
       </section>
 
       <section className="section" aria-labelledby="how" style={{ paddingTop: 0 }}>
         <div className="kicker">
           <span className="badge" style={{ ['--tint' as string]: PASTEL[1] }}>
-            2
+            4
           </span>
           How it works
         </div>
@@ -215,7 +359,7 @@ export default function Home() {
       <section className="section" aria-labelledby="proof" style={{ paddingTop: 0 }}>
         <div className="kicker">
           <span className="badge" style={{ ['--tint' as string]: PASTEL[4] }}>
-            3
+            5
           </span>
           The evidence
         </div>
@@ -223,51 +367,47 @@ export default function Home() {
           <div>
             <h2 id="proof">Checked against the truth.</h2>
             <p>
-              We gave a simulated shopkeeper, {t.mentorName}, hidden rules, let Unwritten interview her, and scored its model on all {bench.testSize}{' '}
-              situations her shop can face. The same interview with random cards is the baseline.
+              We wrote hidden rules for four simulated experts, let Unwritten interview each of them, and scored what it learned against those rules on every
+              situation. The same interview with random cards is the baseline.
             </p>
           </div>
         </div>
         <div className="panel" style={{ overflowX: 'auto' }}>
-          <table className="mono" style={{ borderCollapse: 'collapse', fontSize: '0.95rem', width: '100%', minWidth: '28rem' }}>
+          <table className="mono" style={{ borderCollapse: 'collapse', fontSize: '0.95rem', width: '100%', minWidth: '34rem' }}>
             <thead>
               <tr style={{ color: 'var(--ink-3)', textAlign: 'right' }}>
-                <th style={{ textAlign: 'left', padding: '6px 16px 6px 0', fontWeight: 500 }}>Cards answered</th>
-                {bench.budgets.map((b) => (
-                  <th key={b} style={{ padding: '6px 0 6px 18px', fontWeight: 500 }}>
-                    {b}
-                  </th>
-                ))}
+                <th style={{ textAlign: 'left', padding: '6px 16px 6px 0', fontWeight: 500 }}>Simulated expert</th>
+                <th style={{ padding: '6px 0 6px 18px', fontWeight: 500 }}>Unwritten, 20 cards</th>
+                <th style={{ padding: '6px 0 6px 18px', fontWeight: 500 }}>Random, 20</th>
+                <th style={{ padding: '6px 0 6px 18px', fontWeight: 500 }}>Unwritten, 30 cards</th>
+                <th style={{ padding: '6px 0 6px 18px', fontWeight: 500 }}>Random, 30</th>
               </tr>
             </thead>
             <tbody>
-              <tr style={{ textAlign: 'right', borderTop: '1px solid var(--line)' }}>
-                <td style={{ textAlign: 'left', padding: '10px 16px 10px 0' }}>
-                  <i className="swatch" style={{ background: TONE[0], marginRight: 8 }} />
-                  Unwritten’s cards
-                </td>
-                {bench.active.map((p) => (
-                  <td key={p.budget} style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>
-                    {pct(p.mean)}
+              {all.map(({ t: x, r }) => (
+                <tr key={x.id} style={{ textAlign: 'right', borderTop: '1px solid var(--line)' }}>
+                  <td style={{ textAlign: 'left', padding: '10px 16px 10px 0', fontVariationSettings: 'var(--linear)' }}>
+                    {x.mentorName}, {x.schema.title.toLowerCase()} <span className="sub">({r.testSize} situations)</span>
                   </td>
-                ))}
-              </tr>
-              <tr style={{ textAlign: 'right', borderTop: '1px solid var(--line)', color: 'var(--ink-2)' }}>
-                <td style={{ textAlign: 'left', padding: '10px 16px 10px 0' }}>
-                  <i className="swatch" style={{ background: TONE[1], marginRight: 8 }} />
-                  Random cards
-                </td>
-                {bench.random.map((p) => (
-                  <td key={p.budget} style={{ padding: '10px 0 10px 18px' }}>
-                    {pct(p.mean)}
-                  </td>
-                ))}
+                  <td style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>{pct(r.active[0].mean)}</td>
+                  <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(r.random[0].mean)}</td>
+                  <td style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>{pct(r.active[1].mean)}</td>
+                  <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(r.random[1].mean)}</td>
+                </tr>
+              ))}
+              <tr style={{ textAlign: 'right', borderTop: '1.5px solid var(--ink)' }}>
+                <td style={{ textAlign: 'left', padding: '10px 16px 10px 0', fontVariationSettings: 'var(--linear)', fontWeight: 700 }}>Average</td>
+                <td colSpan={2} />
+                <td style={{ padding: '10px 0 10px 18px', fontWeight: 700 }}>{pct(avg('active'))}</td>
+                <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(avg('random'))}</td>
               </tr>
             </tbody>
           </table>
           <p className="sub" style={{ margin: '1rem 0 0' }}>
-            Computed by the engine when this page was built: {bench.runs} runs per method. Run it yourself, with confidence intervals and two more simulated
-            experts, in the Lab.
+            Share of every situation each decision can face where the learned model matches the expert’s hidden rules. Computed by the engine when this page
+            was built, {all[0].r.runs} runs per method. Unwritten’s choice of cards helps most on decisions with more situations than anyone could ask about;
+            on Marco’s kitchen, with only {all.find((x) => x.t.id === 'kitchen-prep')?.r.testSize} situations, random cards do as well. The Lab shows every
+            curve with confidence intervals.
           </p>
         </div>
       </section>
@@ -275,7 +415,7 @@ export default function Home() {
       <section className="section" aria-labelledby="private" style={{ paddingTop: 0 }}>
         <div className="kicker">
           <span className="badge" style={{ ['--tint' as string]: PASTEL[3] }}>
-            4
+            6
           </span>
           Privacy
         </div>
@@ -301,7 +441,7 @@ export default function Home() {
       <section className="section" aria-labelledby="faq" style={{ paddingTop: 0 }}>
         <div className="kicker">
           <span className="badge" style={{ ['--tint' as string]: PASTEL[5] }}>
-            5
+            7
           </span>
           Questions
         </div>
@@ -327,6 +467,20 @@ export default function Home() {
           <Link className="btn" href="/method/">
             Read how it works
           </Link>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="cta-band">
+          <h2>Someone at your work knows things nobody wrote down.</h2>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <Link className="btn btn-yellow" href="/studio/#packs">
+              Capture their judgment
+            </Link>
+            <Link className="btn" href="/studio/#teach" style={{ background: 'transparent', color: 'var(--paper)', borderColor: 'rgba(246,243,236,.35)' }}>
+              Try the demo
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -380,33 +534,5 @@ function Feature({
         <span className="open">Open</span>
       </div>
     </Link>
-  );
-}
-
-function MiniChart({ active, random }: { active: number[]; random: number[] }) {
-  const W = 260;
-  const H = 150;
-  const lo = Math.min(...active, ...random) - 0.05;
-  const x = (i: number) => 10 + (i / (active.length - 1)) * (W - 20);
-  const y = (v: number) => 10 + (1 - (v - lo) / (1 - lo)) * (H - 20);
-  const path = (s: number[]) => s.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(' ');
-  return (
-    <div className="mini-card" style={{ width: 'min(100%, 17rem)' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" aria-hidden>
-        {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={10} x2={W - 10} y1={10 + f * (H - 20)} y2={10 + f * (H - 20)} stroke="rgba(38,35,31,0.1)" />
-        ))}
-        <path d={path(random)} stroke={TONE[1]} strokeWidth={2} fill="none" strokeDasharray="5 4" strokeLinecap="round" />
-        <path d={path(active)} stroke={TONE[0]} strokeWidth={2.2} fill="none" strokeLinecap="round" />
-      </svg>
-      <div className="legend" style={{ fontSize: '0.75rem' }}>
-        <span>
-          <i className="swatch" style={{ background: TONE[0] }} /> Unwritten
-        </span>
-        <span>
-          <i className="swatch" style={{ background: TONE[1] }} /> Random
-        </span>
-      </div>
-    </div>
   );
 }

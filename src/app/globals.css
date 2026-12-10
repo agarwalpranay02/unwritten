@@ -1329,3 +1329,118 @@ a.feature:hover {
     box-shadow: none;
   }
 }
+
+/* ---------- Landing additions ---------- */
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 3rem;
+  align-items: center;
+  max-width: 84rem;
+}
+.hero-stack {
+  position: relative;
+  height: 34rem;
+}
+.hero-stack > * {
+  position: absolute;
+}
+@media (max-width: 1100px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-stack {
+    display: none;
+  }
+}
+.float-card {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh-lg);
+  padding: 1.1rem 1.2rem;
+}
+.story {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.story > div {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--sh);
+  padding: 1.4rem;
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+}
+.story .num {
+  font-size: clamp(2.6rem, 5vw, 3.6rem);
+  font-weight: 880;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.story h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+.story p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.uses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.75rem;
+}
+.use {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-l);
+  padding: 1.1rem 1.15rem;
+  background: var(--tint, var(--surface));
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+}
+.use b {
+  font-size: 1.05rem;
+  font-weight: 760;
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+.use .q {
+  font-variation-settings: var(--casual);
+  font-size: 1.02rem;
+}
+.use .d {
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+.cta-band {
+  margin: 0 auto;
+  max-width: 78rem;
+  border-radius: 28px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(2rem, 5vw, 3.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.cta-band h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 860;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  max-width: 18ch;
+}
+.cta-band .btn-yellow {
+  border-color: transparent;
+}

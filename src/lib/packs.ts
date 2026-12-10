@@ -1,5 +1,6 @@
 import { db, newId, type Pack } from './db';
 import { TEMPLATES, templateById } from '@/engine/templates';
+import DEMO from '@/data/demo-packs.json';
 import type { Answer, Schema } from '@/engine/types';
 import { PackBodyZ } from './cloud';
 
@@ -49,7 +50,7 @@ export async function removeAnswer(packId: string, answerId: string) {
 }
 
 export async function resetAnswers(packId: string) {
-  await db.packs.update(packId, { answers: [], updatedAt: Date.now() });
+  await db.packs.update(packId, { answers: [], confirmed: [], demo: false, updatedAt: Date.now() });
 }
 
 export async function deletePack(packId: string) {
@@ -62,11 +63,32 @@ export async function recordQuiz(packId: string, q: { name: string; agreement: n
   });
 }
 
-/** First visit: put Asha's shop in the studio so there is something to try. */
+/**
+ * First visit: open the studio on two filled demo packs (simulated Asha and her nephew Ravi),
+ * so every view has something to show. Starting fresh is one click away.
+ */
 export async function ensureStarter(): Promise<Pack> {
   const any = await db.packs.orderBy('updatedAt').last();
   if (any) return any;
-  return createFromTemplate(TEMPLATES[0].id);
+  let first: Pack | null = null;
+  const now = Date.now();
+  for (const [k, d] of (DEMO as { templateId: string; mentorName: string; answers: Answer[] }[]).entries()) {
+    const t = templateById(d.templateId);
+    if (!t) continue;
+    const p: Pack = {
+      id: newId(),
+      mentorName: d.mentorName,
+      schema: structuredClone(t.schema),
+      answers: d.answers,
+      templateId: t.id,
+      demo: true,
+      createdAt: now - k,
+      updatedAt: now - k,
+    };
+    await db.packs.add(p);
+    first ??= p;
+  }
+  return first ?? createFromTemplate(TEMPLATES[0].id);
 }
 
 export function exportPack(p: Pack): string {

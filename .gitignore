@@ -48,3 +48,5 @@ amplify.local.json
 # local tools
 /test-results/
 /playwright-report/
+/test-results/
+/playwright-report/

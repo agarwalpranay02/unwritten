@@ -14,7 +14,7 @@ import { templateById } from '@/engine/templates';
 import type { Answer, Scenario } from '@/engine/types';
 import type { Pack } from '@/lib/db';
 import { newId } from '@/lib/db';
-import { addAnswer, removeAnswer } from '@/lib/packs';
+import { addAnswer, removeAnswer, resetAnswers } from '@/lib/packs';
 import { JudgmentMap, MapLegend, defaultAxes } from '../JudgmentMap';
 import { RemoteInterview } from './RemoteInterview';
 import { ActionChip, Dialog, actionLabel, fillOf, pct, toneOf } from '../ui';
@@ -127,6 +127,17 @@ export function Teach({ pack, model, toast }: { pack: Pack; model: Model; toast:
 
   return (
     <div className="teach">
+      {pack.demo && answers.length > 0 && (
+        <div className="panel no-print" style={{ gridColumn: '1 / -1', background: 'var(--p2)', display: 'flex', gap: '1rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '0.9rem 1.1rem' }}>
+          <span>
+            <b>Simulated {pack.mentorName} has already answered {answers.length} cards</b>, so every view has something to show. Keep going, or answer them
+            yourself from the start.
+          </span>
+          <button className="btn btn-small" onClick={() => resetAnswers(pack.id)}>
+            Start fresh
+          </button>
+        </div>
+      )}
       <section aria-label="Current card">
         <div className="card-stage hatch">
           <AnimatePresence mode="wait" initial={false}>

@@ -9,6 +9,8 @@ export type Pack = {
   answers: Answer[];
   /** Set when the pack started from a starter template; enables the simulated mentor. */
   templateId?: string;
+  /** Opened pre-filled with simulated answers on a first visit. */
+  demo?: boolean;
   createdAt: number;
   updatedAt: number;
   /** Row id once saved to the cloud. */
