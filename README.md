@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://preview-qcdx--unwritten.amplify.app"><b>Live app on AWS Amplify</b></a>
+  &nbsp;·&nbsp; <a href="https://youtu.be/MNaJIjySj9s"><b>Demo video (2:34)</b></a>
   &nbsp;·&nbsp; <a href="https://preview-qcdx--unwritten.amplify.app/studio/">Studio</a>
   &nbsp;·&nbsp; <a href="https://preview-qcdx--unwritten.amplify.app/method/">How it works</a>
   &nbsp;·&nbsp; <a href="#results">Results</a>
