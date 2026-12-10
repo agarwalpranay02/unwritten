@@ -1,0 +1,34 @@
+$ npx skills add aws/agent-toolkit-for-aws/skills --skill aws-amplify -a kiro-cli -y
+(installed 2026-12-10)
+
+|
+|
+o  Source: https://github.com/aws/agent-toolkit-for-aws.git (skills)
+|
+..................o  Repository cloned
+|
+o  Found 138 skills
+|
+•  Selected 1 skill: aws-amplify
+
+|
+o  Installation Summary -------+
+|                              |
+|  ./.kiro/skills/aws-amplify  |
+|    copy → Kiro CLI           |
+|                              |
++------------------------------+
+|
+o  Installation complete
+
+|
+o  Installed 1 skill --------------+
+|                                  |
+|  ✓ aws-amplify (copied)          |
+|    → ./.kiro/skills/aws-amplify  |
+|                                  |
++----------------------------------+
+
+|
+—  Done!  Review skills before use; they run with full agent permissions.
+

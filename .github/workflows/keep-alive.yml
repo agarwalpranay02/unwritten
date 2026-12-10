@@ -1,0 +1,19 @@
+# On the free plan, Amplify pauses a backend nobody has used for 7 days.
+# This reads one published pack every three days so share links keep working.
+# Set the repository variables AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY
+# (the publishable key is public by design: it only grants the anon role).
+name: Keep the backend awake
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.AMPLIFY_BACKEND_URL != '' }}
+    steps:
+      - name: Read one published pack
+        run: |
+          curl -fsS -o /dev/null -w "%{http_code}\n" \
+            -H "apikey: ${{ vars.AMPLIFY_BACKEND_PUBLISHABLE_KEY }}" \
+            "${{ vars.AMPLIFY_BACKEND_URL }}/rest/packs?select=id&limit=1"

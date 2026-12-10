@@ -1,0 +1,29 @@
+// Amplify Gen 3 app config for Unwritten.
+// The site is a static Next.js export; the backend (Postgres + Data API + sign-in)
+// is only used to save packs and share read-only links. Everything else runs in the browser.
+{
+  "name": "unwritten",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "out"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Unwritten",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 8
+      }
+    },
+    // Smallest database and shortest backup window: stays inside the free plan.
+    "database": {
+      "maxBackendCapacityUnits": 1,
+      "backupRetentionDays": 1
+    }
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}
