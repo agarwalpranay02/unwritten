@@ -142,7 +142,7 @@ aws amplifygen3 deploy            # preview environment: site, database, migrati
 aws amplifygen3 db lint --env preview
 ```
 
-The Amplify Gen 3 Basic plan is free, and `amplify.jsonc` caps the database at its smallest size with one day of backups. On the free plan a backend nobody uses for 7 days is paused, so `.github/workflows/keep-alive.yml` reads one published rulebook every three days once the repository variables `AMPLIFY_BACKEND_URL` and `AMPLIFY_BACKEND_PUBLISHABLE_KEY` are set (the publishable key only grants the anonymous role).
+The Amplify Gen 3 Basic plan is free, and `amplify.jsonc` caps the database at its smallest size with one day of backups. On the free plan a backend nobody uses for 7 days is paused, so `.github/workflows/keep-alive.yml` makes two small reads every day. It finds the backend address and publishable key in the live site's own bundle (both public by design; the key only grants the anonymous role), so it needs no secrets. Point it at another deployment with the repository variable `SITE_URL`.
 
 ## Licence
 

@@ -1,19 +1,30 @@
-# On the free plan, Amplify pauses a backend nobody has used for 7 days.
-# This reads one published pack every three days so share links keep working.
-# Set the repository variables AMPLIFY_BACKEND_URL and AMPLIFY_BACKEND_PUBLISHABLE_KEY
-# (the publishable key is public by design: it only grants the anon role).
+# On the free plan, Amplify pauses a backend that nobody has used for 7 days.
+# Once a day this job reads the backend address and publishable key from the live
+# site (both are public by design: the key only grants the anonymous role) and makes
+# two small reads, so interview and share links keep working between visits.
 name: Keep the backend awake
 on:
   schedule:
-    - cron: '17 6 */3 * *'
+    - cron: '23 5 * * *'
   workflow_dispatch:
+env:
+  SITE: ${{ vars.SITE_URL || 'https://preview-qcdx--unwritten.amplify.app' }}
 jobs:
   ping:
     runs-on: ubuntu-latest
-    if: ${{ vars.AMPLIFY_BACKEND_URL != '' }}
     steps:
-      - name: Read one published pack
+      - name: Find the backend from the live site
         run: |
-          curl -fsS -o /dev/null -w "%{http_code}\n" \
-            -H "apikey: ${{ vars.AMPLIFY_BACKEND_PUBLISHABLE_KEY }}" \
-            "${{ vars.AMPLIFY_BACKEND_URL }}/rest/packs?select=id&limit=1"
+          set -euo pipefail
+          curl -fsS "$SITE/studio/" -o page.html
+          for src in $(grep -oE '/_next/static/[^"]+\.js' page.html | sort -u); do curl -fsS "$SITE$src" >> bundle.js; done
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.backend\.amplify\.app' bundle.js | head -1)
+          KEY=$(grep -oE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}' bundle.js | head -1)
+          test -n "$URL" && test -n "$KEY"
+          echo "BACKEND_URL=$URL" >> "$GITHUB_ENV"
+          echo "::add-mask::$KEY"
+          echo "BACKEND_KEY=$KEY" >> "$GITHUB_ENV"
+      - name: Read from the backend
+        run: |
+          curl -fsS -o /dev/null -w "health %{http_code}\n" "$BACKEND_URL/health"
+          curl -fsS -o /dev/null -w "packs %{http_code}\n" -H "apikey: $BACKEND_KEY" "$BACKEND_URL/rest/packs?select=id&limit=1"

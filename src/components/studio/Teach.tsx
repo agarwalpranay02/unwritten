@@ -104,7 +104,7 @@ export function Teach({ pack, model, toast }: { pack: Pack; model: Model; toast:
       };
       local = [...local, a];
       await addAnswer(pack.id, a);
-      await new Promise((r) => setTimeout(r, reduce ? 30 : 260));
+      await new Promise((r) => setTimeout(r, reduce ? 30 : 520));
     }
     setAuto(false);
   }
