@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
 import { Plus, Trash2, Upload } from 'lucide-react';
-import { TEMPLATES } from '@/engine/templates';
+import { ALL_TEMPLATES } from '@/engine/templates';
 import type { Action, Schema, Variable } from '@/engine/types';
 import type { Pack } from '@/lib/db';
 import { createCustom, createFromTemplate, deletePack, importPack } from '@/lib/packs';
@@ -72,8 +72,8 @@ export function Packs({ packs, current, onOpen, toast }: { packs: Pack[]; curren
               </button>
             </div>
           </article>
-          {TEMPLATES.map((t) => (
-            <article key={t.schema.id} className="rule-card">
+          {ALL_TEMPLATES.map((t) => (
+            <article key={t.id} className="rule-card">
               <div>
                 <div style={{ fontWeight: 650 }}>
                   {t.mentorName}: {t.schema.title.toLowerCase()}
@@ -84,7 +84,7 @@ export function Packs({ packs, current, onOpen, toast }: { packs: Pack[]; curren
                 <button
                   className="btn btn-small"
                   onClick={async () => {
-                    const p = await createFromTemplate(t.schema.id);
+                    const p = await createFromTemplate(t.id);
                     onOpen(p.id);
                   }}
                 >
@@ -137,7 +137,7 @@ export function Packs({ packs, current, onOpen, toast }: { packs: Pack[]; curren
                 // Deleting the open pack moves the studio to the next one (or a fresh starter).
                 if (confirm.id === current) {
                   const next = packs.find((p) => p.id !== confirm.id);
-                  onOpen(next ? next.id : (await createFromTemplate(TEMPLATES[0].schema.id)).id);
+                  onOpen(next ? next.id : (await createFromTemplate(ALL_TEMPLATES[0].id)).id);
                 }
                 toast('Pack deleted.');
               }}

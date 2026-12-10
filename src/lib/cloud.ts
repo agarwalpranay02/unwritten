@@ -112,3 +112,67 @@ export async function fetchShared(id: string): Promise<CloudRow | null> {
   row.pack = PackBodyZ.parse(row.pack);
   return row;
 }
+
+/* ---------- Remote interviews ---------- */
+
+export type InterviewRow = { id: string; mentor_name: string; schema: unknown; open: boolean; created_at: string };
+
+const AnswerZ = z.object({
+  id: z.string(),
+  scenario: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+  action: z.string(),
+  ms: z.number(),
+  reason: z.object({ kind: z.string() }).passthrough(),
+  at: z.number(),
+  guess: z.string().optional(),
+  simulated: z.boolean().optional(),
+});
+
+/** Opens an interview for a pack and uploads the answers it already has, so the expert's device continues from there. */
+export async function openInterview(p: Pack): Promise<string> {
+  const { data, error } = await backend()
+    .from('interviews')
+    .insert({ mentor_name: p.mentorName, schema: SchemaZ.parse(p.schema), open: true })
+    .select('id')
+    .single();
+  if (error) throw new Error(error.message);
+  const id = (data as { id: string }).id;
+  if (p.answers.length) {
+    const rows = p.answers.map((a) => ({ interview_id: id, answer: a }));
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error: e2 } = await backend().from('interview_answers').insert(rows.slice(i, i + 200));
+      if (e2) throw new Error(e2.message);
+    }
+  }
+  return id;
+}
+
+export async function setInterviewOpen(id: string, open: boolean) {
+  const { error } = await backend().from('interviews').update({ open }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchInterview(id: string): Promise<InterviewRow | null> {
+  const { data, error } = await backend().from('interviews').select('id, mentor_name, schema, open, created_at').eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const row = data as InterviewRow;
+  row.schema = SchemaZ.parse(row.schema);
+  return row;
+}
+
+export async function fetchInterviewAnswers(id: string): Promise<z.infer<typeof AnswerZ>[]> {
+  const { data, error } = await backend()
+    .from('interview_answers')
+    .select('answer, created_at')
+    .eq('interview_id', id)
+    .order('created_at', { ascending: true })
+    .limit(2000);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { answer: unknown }[]).map((r) => AnswerZ.safeParse(r.answer)).filter((r) => r.success).map((r) => r.data!);
+}
+
+export async function sendInterviewAnswer(id: string, answer: unknown) {
+  const { error } = await backend().from('interview_answers').insert({ interview_id: id, answer: AnswerZ.parse(answer) });
+  if (error) throw new Error(error.message || 'Can’t reach the server. Check your connection and tap again.');
+}

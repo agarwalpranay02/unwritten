@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { Download, FileText, Printer } from 'lucide-react';
 import type { Model } from '@/engine/model';
-import { extractRules, describeRule, conditionMatches, type Rule } from '@/engine/rules';
+import { extractRules, describeRule, conditionMatches, ruleSignature, type Rule } from '@/engine/rules';
 import { randomScenario } from '@/engine/scenario';
 import { mulberry32, hashString } from '@/engine/rng';
 import { templateById } from '@/engine/templates';
@@ -11,6 +11,9 @@ import type { Pack } from '@/lib/db';
 import { exportPack } from '@/lib/packs';
 import { fillOf, pct, toneOf } from '../ui';
 import { CloudShare } from './CloudShare';
+import { RuleReview } from './RuleReview';
+import { db } from '@/lib/db';
+import { useState } from 'react';
 
 export function rulebookMarkdown(pack: Pack, rules: Rule[]): string {
   const { schema } = pack;
@@ -42,7 +45,25 @@ export function slug(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-export function RuleCards({ schema, rules, answers, truth }: { schema: Schema; rules: Rule[]; answers: Answer[]; truth?: (s: Record<string, unknown>) => string }) {
+export function RuleCards({
+  schema,
+  rules,
+  answers,
+  truth,
+  mentor,
+  confirmed,
+  onConfirm,
+  onChallenge,
+}: {
+  schema: Schema;
+  rules: Rule[];
+  answers: Answer[];
+  truth?: (s: Record<string, unknown>) => string;
+  mentor?: string;
+  confirmed?: Set<string>;
+  onConfirm?: (r: Rule) => void;
+  onChallenge?: (r: Rule) => void;
+}) {
   const truthAgreement = useMemo(() => {
     if (!truth) return new Map<string, number>();
     const rand = mulberry32(hashString(schema.id));
@@ -100,6 +121,22 @@ export function RuleCards({ schema, rules, answers, truth }: { schema: Schema; r
                 <span className="hl">Slowest to decide.</span> Worth a conversation.
               </p>
             )}
+            {onConfirm && onChallenge && (
+              <div className="no-print" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                {confirmed?.has(ruleSignature(r)) ? (
+                  <span className="chip" style={{ background: 'var(--p1)' }}>
+                    ✓ Confirmed by {mentor}
+                  </span>
+                ) : (
+                  <button className="btn btn-small" onClick={() => onConfirm(r)}>
+                    ✓ {mentor} agrees
+                  </button>
+                )}
+                <button className="btn btn-small btn-quiet" onClick={() => onChallenge(r)}>
+                  Not quite right
+                </button>
+              </div>
+            )}
             <div className="meta">
               <span>{r.support.length} {r.support.length === 1 ? 'answer' : 'answers'}</span>
               <span>{r.exceptions.length ? `${r.exceptions.length} ${r.exceptions.length === 1 ? 'exception' : 'exceptions'}` : 'no exceptions'}</span>
@@ -112,10 +149,13 @@ export function RuleCards({ schema, rules, answers, truth }: { schema: Schema; r
   );
 }
 
-export function Rulebook({ pack, model }: { pack: Pack; model: Model }) {
+export function Rulebook({ pack, model, toast }: { pack: Pack; model: Model; toast: (m: string) => void }) {
   const { schema, answers } = pack;
   const rules = useMemo(() => extractRules(schema, model.explainer, answers), [schema, model, answers]);
   const template = pack.templateId ? templateById(pack.templateId) : undefined;
+  const [challenge, setChallenge] = useState<Rule | null>(null);
+  const confirmed = useMemo(() => new Set(pack.confirmed ?? []), [pack.confirmed]);
+  const confirmedNow = rules.filter((r) => confirmed.has(ruleSignature(r))).length;
   if (answers.length < 3) return <div className="empty">The rulebook writes itself once {pack.mentorName} has answered a few cards.</div>;
   const base = slug(`${pack.mentorName}-${schema.title}`);
 
@@ -133,7 +173,21 @@ export function Rulebook({ pack, model }: { pack: Pack; model: Model }) {
         </button>
         <CloudShare pack={pack} />
       </div>
-      <RuleCards schema={schema} rules={rules} answers={answers} truth={template?.truth as never} />
+      <p className="sub" style={{ margin: 0 }}>
+        Go through the rules with {pack.mentorName}. {confirmedNow} of {rules.length} confirmed so far. When one isn’t right, answering a few situations it covers
+        corrects it.
+      </p>
+      <RuleCards
+        schema={schema}
+        rules={rules}
+        answers={answers}
+        truth={template?.truth as never}
+        mentor={pack.mentorName}
+        confirmed={confirmed}
+        onConfirm={(r) => db.packs.update(pack.id, { confirmed: [...new Set([...(pack.confirmed ?? []), ruleSignature(r)])] })}
+        onChallenge={setChallenge}
+      />
+      {challenge && <RuleReview pack={pack} rule={challenge} onClose={() => setChallenge(null)} toast={toast} />}
       <section className="panel">
         <h2>What the actions mean</h2>
         <dl style={{ margin: 0, display: 'grid', gap: '0.5rem' }}>

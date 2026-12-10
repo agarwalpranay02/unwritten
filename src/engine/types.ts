@@ -89,7 +89,9 @@ export type QueryReason =
   | { kind: 'disagreement'; entropy: number }
   | { kind: 'unexplored'; novelty: number }
   | { kind: 'contradiction-check'; otherId: string }
-  | { kind: 'random' };
+  | { kind: 'random' }
+  /** The expert said a learned rule was wrong and answered this card to correct it. */
+  | { kind: 'review'; ruleId: string };
 
 export type Prediction = {
   action: string;

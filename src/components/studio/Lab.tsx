@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Comlink from 'comlink';
 import { FlaskConical } from 'lucide-react';
 import type { BenchmarkResult, Curve } from '@/engine/benchmark';
-import { TEMPLATES } from '@/engine/templates';
+import { ALL_TEMPLATES } from '@/engine/templates';
 import type { BenchApi } from '@/workers/bench.worker';
 import { pct } from '../ui';
 
@@ -11,7 +11,7 @@ const ACTIVE = '#8D7FCB';
 const RANDOM = '#3BA17B';
 
 export function Lab({ defaultTemplate }: { defaultTemplate?: string }) {
-  const [templateId, setTemplateId] = useState(defaultTemplate ?? TEMPLATES[0].schema.id);
+  const [templateId, setTemplateId] = useState(defaultTemplate ?? ALL_TEMPLATES[0].id);
   const [runs, setRuns] = useState(8);
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [result, setResult] = useState<BenchmarkResult | null>(null);
@@ -39,7 +39,7 @@ export function Lab({ defaultTemplate }: { defaultTemplate?: string }) {
     }
   }
 
-  const t = TEMPLATES.find((x) => x.schema.id === templateId)!;
+  const t = ALL_TEMPLATES.find((x) => x.id === templateId) ?? ALL_TEMPLATES[0];
 
   return (
     <div style={{ display: 'grid', gap: '1.25rem' }}>
@@ -54,8 +54,8 @@ export function Lab({ defaultTemplate }: { defaultTemplate?: string }) {
           <div className="field">
             <label htmlFor="lab-t">Simulated mentor</label>
             <select id="lab-t" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-              {TEMPLATES.map((x) => (
-                <option key={x.schema.id} value={x.schema.id}>
+              {ALL_TEMPLATES.map((x) => (
+                <option key={x.id} value={x.id}>
                   {x.mentorName}: {x.schema.title.toLowerCase()}
                 </option>
               ))}

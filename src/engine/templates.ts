@@ -7,6 +7,8 @@ import type { Scenario, Schema } from './types';
  */
 
 export type Template = {
+  /** Unique per template; several templates can share one schema (two experts, one decision). */
+  id: string;
   schema: Schema;
   mentorName: string;
   blurb: string;
@@ -15,6 +17,7 @@ export type Template = {
 };
 
 const shop: Template = {
+  id: 'shop-slow-stock',
   mentorName: 'Asha',
   blurb: 'Asha has run a neighbourhood grocery for 22 years. Her nephew takes over next month.',
   schema: {
@@ -60,6 +63,7 @@ const shop: Template = {
 };
 
 const support: Template = {
+  id: 'support-refunds',
   mentorName: 'Daniel',
   blurb: 'Daniel led customer support for 9 years. Three new agents start on Monday.',
   schema: {
@@ -104,6 +108,7 @@ const support: Template = {
 };
 
 const kitchen: Template = {
+  id: 'kitchen-prep',
   mentorName: 'Marco',
   blurb: 'Marco ran this kitchen for 15 years. The new sous-chef plans prep from tomorrow.',
   schema: {
@@ -153,8 +158,26 @@ const kitchen: Template = {
   },
 };
 
+/** A second expert on the same decision: Asha's nephew, who learned the job at the counter. */
+const shopNephew: Template = {
+  id: 'shop-slow-stock-ravi',
+  mentorName: 'Ravi',
+  blurb: 'Asha’s nephew. He has worked the counter for a year and takes over the shop next month.',
+  schema: shop.schema,
+  truth: (s) => {
+    const unsold = s.unsold as number;
+    const expiry = s.expiry as number;
+    if (expiry <= 30) return 'clear';
+    if (unsold >= 180) return s.cash ? 'clear' : 'discount';
+    if (unsold >= 60) return s.margin === 'low' && s.returns ? 'return' : 'discount';
+    return 'hold';
+  },
+};
+
 export const TEMPLATES: Template[] = [shop, support, kitchen];
+/** Every simulated expert, including second experts on an existing decision. */
+export const ALL_TEMPLATES: Template[] = [shop, shopNephew, support, kitchen];
 
 export function templateById(id: string): Template | undefined {
-  return TEMPLATES.find((t) => t.schema.id === id);
+  return ALL_TEMPLATES.find((t) => t.id === id);
 }

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookOpen, FlaskConical, GraduationCap, Grid3x3, Layers, PenLine } from 'lucide-react';
+import { BookOpen, FlaskConical, GitCompare, GraduationCap, Grid3x3, Layers, PenLine } from 'lucide-react';
 import { fitModel } from '@/engine/model';
 import { db } from '@/lib/db';
 import { ensureStarter } from '@/lib/packs';
@@ -14,12 +14,14 @@ import { Rulebook } from './Rulebook';
 import { Successor } from './Successor';
 import { Lab } from './Lab';
 import { Packs } from './Packs';
+import { Compare } from './Compare';
 
 const VIEWS = [
   { id: 'teach', label: 'Teach', icon: PenLine, title: (m: string) => `Teach Unwritten how ${m} decides`, sub: 'Answer each card the way you would on an ordinary day. Unwritten picks the next card to learn the most from your answer.' },
   { id: 'map', label: 'Map', icon: Grid3x3, title: (m: string) => `${m}’s judgment map`, sub: 'What they would do across two details at once. Click a square to see the smallest change that would flip the call.' },
   { id: 'rules', label: 'Rulebook', icon: BookOpen, title: (m: string) => `${m}’s rulebook`, sub: 'The answers, condensed into plain rules a newcomer can read. Every rule shows how many answers back it.' },
   { id: 'test', label: 'Successor test', icon: GraduationCap, title: (m: string) => `Can someone else decide like ${m}?`, sub: 'A short test for whoever takes over, scored against the rulebook, with coaching on what they missed.' },
+  { id: 'compare', label: 'Compare', icon: GitCompare, title: (m: string) => `Where ${m} and another expert disagree`, sub: 'Two people, the same decision. See how often they agree and exactly where they don’t.' },
   { id: 'lab', label: 'Lab', icon: FlaskConical, title: () => 'Lab', sub: 'Check the method itself against simulated mentors whose rules are known.' },
   { id: 'packs', label: 'Packs', icon: Layers, title: () => 'Packs', sub: 'One pack per expert and decision. Packs are stored in this browser until you share one.' },
 ] as const;
@@ -121,9 +123,11 @@ export function Studio() {
         ) : view === 'map' ? (
           <MapView pack={pack} model={model} />
         ) : view === 'rules' ? (
-          <Rulebook pack={pack} model={model} />
+          <Rulebook pack={pack} model={model} toast={toast} />
         ) : view === 'test' ? (
           <Successor pack={pack} model={model} />
+        ) : view === 'compare' ? (
+          <Compare pack={pack} model={model} packs={packs} onOpen={open} />
         ) : view === 'lab' ? (
           <Lab defaultTemplate={pack.templateId} />
         ) : (

@@ -143,3 +143,8 @@ function fmt(n: number): string {
   if (Math.abs(n) >= 10) return String(Math.round(n));
   return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
 }
+
+/** Stable identity for a rule across refits: its action and its conditions. */
+export function ruleSignature(r: Rule): string {
+  return `${r.action}|${JSON.stringify(r.conditions)}`;
+}

@@ -12,7 +12,7 @@ export async function createFromTemplate(templateId: string): Promise<Pack> {
     mentorName: t.mentorName,
     schema: structuredClone(t.schema),
     answers: [],
-    templateId,
+    templateId: t.id,
     createdAt: now,
     updatedAt: now,
   };
@@ -66,7 +66,7 @@ export async function recordQuiz(packId: string, q: { name: string; agreement: n
 export async function ensureStarter(): Promise<Pack> {
   const any = await db.packs.orderBy('updatedAt').last();
   if (any) return any;
-  return createFromTemplate(TEMPLATES[0].schema.id);
+  return createFromTemplate(TEMPLATES[0].id);
 }
 
 export function exportPack(p: Pack): string {
@@ -87,4 +87,19 @@ export async function importPack(json: string): Promise<Pack> {
   const pack: Pack = { id: newId(), mentorName: data.mentorName, schema: data.schema as Schema, answers: data.answers as Answer[], templateId: data.templateId, createdAt: now, updatedAt: now };
   await db.packs.add(pack);
   return pack;
+}
+
+/** Adds answers that arrived from a remote interview, skipping ones already here. Returns how many were new. */
+export async function mergeAnswers(packId: string, incoming: Answer[]): Promise<number> {
+  let added = 0;
+  await db.packs.where('id').equals(packId).modify((p) => {
+    const have = new Set(p.answers.map((a) => a.id));
+    const fresh = incoming.filter((a) => !have.has(a.id));
+    added = fresh.length;
+    if (fresh.length) {
+      p.answers.push(...fresh);
+      p.updatedAt = Date.now();
+    }
+  });
+  return added;
 }

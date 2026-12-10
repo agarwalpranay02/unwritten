@@ -39,6 +39,8 @@ export function reasonText(schema: Schema, r: QueryReason): string {
       return 'You answered a very similar card differently. Which one is right?';
     case 'random':
       return 'A random situation.';
+    case 'review':
+      return `A correction: the expert said rule ${r.ruleId} wasn’t quite right.`;
   }
 }
 

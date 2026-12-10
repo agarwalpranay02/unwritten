@@ -13,6 +13,10 @@ export type Pack = {
   updatedAt: number;
   /** Row id once saved to the cloud. */
   cloudId?: string;
+  /** Open remote interview (its link lets the expert answer on another device). */
+  interviewId?: string;
+  /** Rules the expert has confirmed, by signature. */
+  confirmed?: string[];
   /** Successor test history. */
   quizzes?: { at: number; name: string; agreement: number; kappa: number }[];
 };
@@ -23,4 +27,8 @@ db.version(1).stores({ packs: 'id, updatedAt' });
 export function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+export function nowMs(): number {
+  return Date.now();
 }

@@ -16,6 +16,7 @@ import type { Pack } from '@/lib/db';
 import { newId } from '@/lib/db';
 import { addAnswer, removeAnswer } from '@/lib/packs';
 import { JudgmentMap, MapLegend, defaultAxes } from '../JudgmentMap';
+import { RemoteInterview } from './RemoteInterview';
 import { ActionChip, Dialog, actionLabel, fillOf, pct, toneOf } from '../ui';
 
 export function Teach({ pack, model, toast }: { pack: Pack; model: Model; toast: (m: string) => void }) {
@@ -251,6 +252,8 @@ export function Teach({ pack, model, toast }: { pack: Pack; model: Model; toast:
             <p className="sub">Answer two cards and the map starts drawing itself.</p>
           )}
         </div>
+
+        <RemoteInterview pack={pack} toast={toast} active />
 
         {contradictions.length > 0 && (
           <div className="panel" style={{ background: 'var(--p2)', borderColor: 'var(--line-strong)' }}>
