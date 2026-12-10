@@ -12,7 +12,7 @@ const RANDOM = '#3BA17B';
 
 export function Lab({ defaultTemplate }: { defaultTemplate?: string }) {
   const [templateId, setTemplateId] = useState(defaultTemplate ?? ALL_TEMPLATES[0].id);
-  const [runs, setRuns] = useState(8);
+  const [runs, setRuns] = useState(10);
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [result, setResult] = useState<BenchmarkResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -64,7 +64,7 @@ export function Lab({ defaultTemplate }: { defaultTemplate?: string }) {
           <div className="field">
             <label htmlFor="lab-r">Runs per method</label>
             <select id="lab-r" value={runs} onChange={(e) => setRuns(Number(e.target.value))}>
-              {[4, 8, 16].map((n) => (
+              {[4, 10, 16].map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>

@@ -18,8 +18,8 @@ export function Successor({ pack, model }: { pack: Pack; model: Model }) {
   const [round, setRound] = useState(0);
   const [given, setGiven] = useState<string[] | null>(null);
   const quiz = useMemo(
-    () => (answers.length >= MIN_ANSWERS_FOR_QUIZ ? buildQuiz(schema, answers, 12, hashString(pack.id) + round) : []),
-    [schema, answers, pack.id, round],
+    () => (answers.length >= MIN_ANSWERS_FOR_QUIZ ? buildQuiz(schema, answers, 12, hashString(pack.templateId ?? pack.id) + round) : []),
+    [schema, answers, pack.templateId, pack.id, round],
   );
   const rules = useMemo(() => extractRules(schema, model.explainer, answers), [schema, model, answers]);
   const [report, setReport] = useState<SuccessorReport | null>(null);

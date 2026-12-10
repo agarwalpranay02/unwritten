@@ -3,18 +3,18 @@ import { BookOpen, ChefHat, GitCompare, GraduationCap, Grid3x3, Headset, Landmar
 import { Wordmark } from '@/components/Logo';
 import { HighlightHero } from '@/components/HighlightHero';
 import { ALL_TEMPLATES, TEMPLATES } from '@/engine/templates';
-import { runBenchmark, simulate } from '@/engine/benchmark';
 import { fitModel } from '@/engine/model';
 import { extractRules, describeRule } from '@/engine/rules';
 import { judgmentMap } from '@/engine/insight';
 import { cardLines } from '@/engine/describe';
-import { wilson } from '@/engine/stats';
 import { fullGrid } from '@/engine/scenario';
 import { predict } from '@/engine/model';
 import { buildQuiz, scoreSuccessor } from '@/engine/successor';
 import { templateById } from '@/engine/templates';
 import type { Answer } from '@/engine/types';
 import DEMO from '@/data/demo-packs.json';
+import RESULTS from '@/data/results.json';
+import { hashString } from '@/engine/rng';
 
 const REPO = 'https://github.com/agarwalpranay02/unwritten';
 // Same values as the studio's action colours (validated for colour-blind separation on paper).
@@ -24,8 +24,14 @@ const PASTEL = ['#DCD5F7', '#C9EEDB', '#F6DC84', '#CBD8F7', '#F5C4BB', '#E6D3F3'
 /** Runs at build time: every number and preview on this page comes from the real engine. */
 function build() {
   const t = TEMPLATES[0];
-  const all = ALL_TEMPLATES.map((x) => ({ t: x, r: runBenchmark(x.schema, x.truth, { runs: 8, budgets: [20, 30], seed: 2027 }) }));
-  const answers = simulate(t.schema, t.truth, 'active', 40, 4);
+  // One source of truth for the benchmark: src/data/results.json (scripts/results.test.ts), also used by the README.
+  type Point = { budget: number; mean: number };
+  type Res = { testSize: number; runs: number; active: Point[]; random: Point[] };
+  const res = RESULTS as Record<string, Res>;
+  const at = (r: Res, k: 'active' | 'random', b: number) => r[k].find((p) => p.budget === b)!.mean;
+  const all = ALL_TEMPLATES.filter((x) => res[x.id]).map((x) => ({ t: x, r: res[x.id] }));
+  // Asha's demo pack: the same answers a first-time visitor finds in the studio.
+  const answers = (DEMO as { answers: Answer[] }[])[0].answers;
   const model = fitModel(t.schema, answers);
   const rules = extractRules(t.schema, model.explainer, answers);
   const map = judgmentMap(t.schema, model, t.schema.baseline, 'unsold', 'expiry', 14);
@@ -40,21 +46,20 @@ function build() {
   const grid = fullGrid(t.schema)!;
   const trueToAsha = grid.filter((g) => predict(mA, g).action === t.truth(g)).length / grid.length;
   const agree = grid.filter((g) => predict(mA, g).action === predict(mR, g).action).length / grid.length;
-  const quiz = buildQuiz(t.schema, ashaA, 12, 5);
+  const quiz = buildQuiz(t.schema, ashaA, 12, hashString(t.id)); // the same twelve cards the studio's first test shows
   const test = scoreSuccessor(t.schema, quiz, quiz.map((q) => ravi.truth(q.scenario)));
   const story = { rules: extractRules(t.schema, mA.explainer, ashaA).length, trueToAsha, agree, test, nA: ashaA.length, nR: raviA.length };
-  return { t, all, rules, map, tone, answers, story };
+  return { t, all, at, rules, map, tone, answers, story };
 }
 
 export default function Home() {
-  const { t, all, rules, map, tone, answers, story } = build();
+  const { t, all, at, rules, map, tone, answers, story } = build();
   const pack0Name = t.mentorName;
-  const avg = (k: 'active' | 'random') => all.reduce((s, x) => s + x.r[k][1].mean, 0) / all.length;
+  const avg = (k: 'active' | 'random') => all.reduce((s, x) => s + at(x.r, k, 30), 0) / all.length;
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const top = rules[0];
   const topText = describeRule(t.schema, top);
   const sampleCard = cardLines(t.schema, answers[3].scenario).slice(0, 4);
-  const score = wilson(10, 12);
 
   return (
     <div className="landing">
@@ -219,11 +224,11 @@ export default function Home() {
 
           <Feature href="/studio/#test" kind="Successor test" icon={<GraduationCap size={18} />} tint={PASTEL[4]} bg="#FBEAE6" title="Successor test" body="Twelve cards for whoever takes over, scored with a confidence interval and coaching per rule.">
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '4.2rem', fontWeight: 880, letterSpacing: '-0.05em', lineHeight: 1 }}>{pct(score.p)}</div>
+              <div style={{ fontSize: '4.2rem', fontWeight: 880, letterSpacing: '-0.05em', lineHeight: 1 }}>{pct(story.test.agreement.p)}</div>
               <div className="sub">
-                matched on 10 of 12 cards, 95% interval {pct(score.low)} to {pct(score.high)}
+                Ravi matched Asha on {story.test.agree} of {story.test.n} cards, 95% interval {pct(story.test.agreement.low)} to {pct(story.test.agreement.high)}
               </div>
-              <div className="sub" style={{ marginTop: 4 }}>Example report</div>
+              <div className="sub" style={{ marginTop: 4 }}>Cohen’s kappa {story.test.kappa.toFixed(2)}</div>
             </div>
           </Feature>
 
@@ -393,10 +398,10 @@ export default function Home() {
                   <td style={{ textAlign: 'left', padding: '10px 16px 10px 0', fontVariationSettings: 'var(--linear)' }}>
                     {x.mentorName}, {x.schema.title.toLowerCase()} <span className="sub">({r.testSize} situations)</span>
                   </td>
-                  <td style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>{pct(r.active[0].mean)}</td>
-                  <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(r.random[0].mean)}</td>
-                  <td style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>{pct(r.active[1].mean)}</td>
-                  <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(r.random[1].mean)}</td>
+                  <td style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>{pct(at(r, 'active', 20))}</td>
+                  <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(at(r, 'random', 20))}</td>
+                  <td style={{ padding: '10px 0 10px 18px', fontWeight: 600 }}>{pct(at(r, 'active', 30))}</td>
+                  <td style={{ padding: '10px 0 10px 18px', color: 'var(--ink-2)' }}>{pct(at(r, 'random', 30))}</td>
                 </tr>
               ))}
               <tr style={{ textAlign: 'right', borderTop: '1.5px solid var(--ink)' }}>
@@ -408,10 +413,10 @@ export default function Home() {
             </tbody>
           </table>
           <p className="sub" style={{ margin: '1rem 0 0' }}>
-            Share of every situation each decision can face where the learned model matches the expert’s hidden rules. Computed by the engine when this page
-            was built, {all[0].r.runs} runs per method. Unwritten’s choice of cards helps most on decisions with more situations than anyone could ask about;
-            on Marco’s kitchen, with only {all.find((x) => x.t.id === 'kitchen-prep')?.r.testSize} situations, random cards do as well. The Lab shows every
-            curve with confidence intervals.
+            Share of every situation each decision can face where the learned model matches the expert’s hidden rules, averaged over {all[0].r.runs} runs per
+            method, computed by the engine (scripts/results.test.ts in the repository). Unwritten’s choice of cards helps most on decisions with more situations than anyone could ask about;
+            on Marco’s kitchen, with only {all.find((x) => x.t.id === 'kitchen-prep')?.r.testSize} situations, random cards do as well. The Lab re-runs this exact
+            benchmark in your browser and shows every curve with confidence intervals.
           </p>
         </div>
       </section>

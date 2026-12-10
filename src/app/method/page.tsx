@@ -77,8 +77,10 @@ export default function Method() {
         <h2>Checking the method honestly</h2>
         <p>
           The Lab interviews simulated experts whose hidden rules we wrote, once with Unwritten’s card choice and once at random, over many seeds, and scores
-          both on every situation the pack can describe. Choosing cards this way beats random choice on all three starter packs, by a modest margin that the Lab
-          shows with confidence intervals. An earlier version spent its first ten cards changing one detail at a time and lost to random; the benchmark is why
+          both on every situation the pack can describe. Averaged over four simulated experts, a model built from 30 of Unwritten’s cards matches the hidden rules
+          on 82.9% of situations, against 78.2% for 30 random cards. The gain is largest on the decision with the most situations (Daniel’s refunds, about 10
+          points) and disappears on the smallest (Marco’s kitchen, 120 situations), where random cards already cover the space. The Lab shows every curve
+          with confidence intervals. An earlier version spent its first ten cards changing one detail at a time and lost to random; the benchmark is why
           that changed.
         </p>
         <p>
